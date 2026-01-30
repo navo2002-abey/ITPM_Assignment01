@@ -45,8 +45,9 @@ export default defineConfig({
         use: { ...devices['Desktop Firefox'] },
       },
     ];
-    // WebKit often fails to launch on Windows environments — skip it there
-    if (process.platform !== 'win32') {
+    // WebKit can fail to launch on some Windows environments. Allow opt-in
+    // to run WebKit on Windows by setting the env var `INCLUDE_WEBKIT_ON_WINDOWS=true`.
+    if (process.platform !== 'win32' || process.env.INCLUDE_WEBKIT_ON_WINDOWS === 'true') {
       p.push({
         name: 'webkit',
         use: { ...devices['Desktop Safari'] },
