@@ -1,5 +1,7 @@
 // @ts-check
 import { defineConfig, devices } from '@playwright/test';
+import { execSync } from 'child_process';
+import path from 'path';
 
 /**
  * Read environment variables from file.
@@ -45,9 +47,27 @@ export default defineConfig({
         use: { ...devices['Desktop Firefox'] },
       },
     ];
-    // WebKit can fail to launch on some Windows environments. Allow opt-in
-    // to run WebKit on Windows by setting the env var `INCLUDE_WEBKIT_ON_WINDOWS=true`.
-    if (process.platform !== 'win32' || process.env.INCLUDE_WEBKIT_ON_WINDOWS === 'true') {
+    // Decide whether to include WebKit:
+    // - Always include on non-Windows
+    // - On Windows, allow opt-in via INCLUDE_WEBKIT_ON_WINDOWS=true, and verify the Playwright WebKit binary can actually be executed
+    const shouldIncludeWebkit = (() => {
+      if (process.platform !== 'win32') return true;
+      if (process.env.INCLUDE_WEBKIT_ON_WINDOWS !== 'true') return false;
+      try {
+        const localAppData = process.env.LOCALAPPDATA || process.env.USERPROFILE || '';
+        const exe = path.join(localAppData, 'ms-playwright', 'webkit-2248', 'Playwright.exe');
+        // try running with --version to check execution permission
+        execSync(`"${exe}" --version`, { stdio: 'ignore' });
+        return true;
+      } catch (e) {
+        // Likely AppLocker/WDAC/AV is blocking the executable. Skip webkit and log a clear message.
+        // eslint-disable-next-line no-console
+        console.warn('Playwright WebKit binary appears to be blocked or failed to run. Skipping WebKit tests on Windows. Error:', e && e.message ? e.message : e);
+        return false;
+      }
+    })();
+
+    if (shouldIncludeWebkit) {
       p.push({
         name: 'webkit',
         use: { ...devices['Desktop Safari'] },
