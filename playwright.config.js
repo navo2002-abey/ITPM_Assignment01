@@ -1,7 +1,4 @@
-// @ts-check
 import { defineConfig, devices } from '@playwright/test';
-import { execSync } from 'child_process';
-import path from 'path';
 
 /**
  * Read environment variables from file.
@@ -12,7 +9,7 @@ import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 /**
- * @see https://playwright.dev/docs/test-configuration
+ * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
   testDir: './tests',
@@ -36,45 +33,21 @@ export default defineConfig({
   },
 
   /* Configure projects for major browsers */
-  projects: (() => {
-    const p = [
-      {
-        name: 'chromium',
-        use: { ...devices['Desktop Chrome'] },
-      },
-      {
-        name: 'firefox',
-        use: { ...devices['Desktop Firefox'] },
-      },
-    ];
-    // Decide whether to include WebKit:
-    // - Always include on non-Windows
-    // - On Windows, allow opt-in via INCLUDE_WEBKIT_ON_WINDOWS=true, and verify the Playwright WebKit binary can actually be executed
-    const shouldIncludeWebkit = (() => {
-      if (process.platform !== 'win32') return true;
-      if (process.env.INCLUDE_WEBKIT_ON_WINDOWS !== 'true') return false;
-      try {
-        const localAppData = process.env.LOCALAPPDATA || process.env.USERPROFILE || '';
-        const exe = path.join(localAppData, 'ms-playwright', 'webkit-2248', 'Playwright.exe');
-        // try running with --version to check execution permission
-        execSync(`"${exe}" --version`, { stdio: 'ignore' });
-        return true;
-      } catch (e) {
-        // Likely AppLocker/WDAC/AV is blocking the executable. Skip webkit and log a clear message.
-        // eslint-disable-next-line no-console
-        console.warn('Playwright WebKit binary appears to be blocked or failed to run. Skipping WebKit tests on Windows. Error:', e && e.message ? e.message : e);
-        return false;
-      }
-    })();
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
 
-    if (shouldIncludeWebkit) {
-      p.push({
-        name: 'webkit',
-        use: { ...devices['Desktop Safari'] },
-      });
-    }
-    return p;
-  })(),
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
 
     /* Test against mobile viewports. */
     // {
@@ -95,6 +68,7 @@ export default defineConfig({
     //   name: 'Google Chrome',
     //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     // },
+  ],
 
   /* Run your local dev server before starting the tests */
   // webServer: {
@@ -103,4 +77,3 @@ export default defineConfig({
   //   reuseExistingServer: !process.env.CI,
   // },
 });
-
